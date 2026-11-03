@@ -1,0 +1,12 @@
+tmp/
+node_modules/
+.DS_Store
+test-results/
+.env*
+*.log
+*.docx
+*.pdf
+*.pptx
+*.DOCX
+*.PDF
+*.PPTX

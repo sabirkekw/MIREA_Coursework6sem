@@ -1,0 +1,13 @@
+{
+  "name": "orbita-webar-poster",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AR-рекламный плакат с активацией по QR-коду и анимацией",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node scripts/browser-test.mjs"
+  },
+  "devDependencies": {"playwright": "1.58.2"}
+}
