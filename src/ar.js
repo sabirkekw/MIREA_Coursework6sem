@@ -12,7 +12,7 @@ function setup(nextMode){
   mode=nextMode;renderer=makeRenderer(THREE);$('render').append(renderer.domElement);scene=new THREE.Scene();art=createArtwork(THREE);
   if(mode==='demo'){camera=new THREE.PerspectiveCamera(42,1,.01,100);scene.add(art.root);scene.background=new THREE.Color(0x171b2a);}
   else{camera=new THREE.Camera();scene.add(camera);markerRoot=new THREE.Group();markerRoot.visible=false;scene.add(markerRoot);markerRoot.add(art.root);}
-  art.setTheme(alternate);art.root.scale.setScalar(clamp($('scale').value,.6,1.6));
+  art.setTheme(alternate);art.root.scale.setScalar(clamp($('scale').value,.6,1.6)*(mode==='ar'?.45:1));
   renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(new Error('Графический контекст потерян. Закройте другие вкладки и запустите просмотр снова.'));});
   $('intro-panel').hidden=true;$('controls').hidden=false;$('mode-label').textContent=mode==='demo'?'3D-ПРОСМОТР':'WEB AR';$('demo-hint').hidden=mode!=='demo';$('switch-mode').textContent=mode==='demo'?'Включить AR-камеру':'Перейти в 3D-просмотр';setPause();resize();
 }
@@ -28,7 +28,7 @@ function tick(now){
   if(mode==='ar'&&trackingReady&&video.readyState>=2){context.update(video);const found=markerRoot.visible;if(found!==lastVisible){status(found?'Маркер найден · ОРБИТА':'Наведите камеру на маркер Hiro',found);$('scan-guide').hidden=found;lastVisible=found;}}
   if(!paused&&(mode==='demo'||markerRoot?.visible))time+=dt*clamp($('speed').value,.25,2);
   art.update(time);
-  if(mode==='demo'){const distance=innerWidth<600?5.8:4.7;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,.65+Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(0,.65,0);}
+  if(mode==='demo'){const distance=Math.max(4.7,2.1/(Math.tan(THREE.MathUtils.degToRad(21))*camera.aspect));camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,.65+Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(0,.65,0);}
   renderer.render(scene,camera);
 }
 function fail(error){clean();$('intro-panel').hidden=false;$('controls').hidden=true;$('scan-guide').hidden=true;$('intro-message').textContent=cameraError(error);$('start').disabled=false;$('start').textContent='Попробовать снова';status('Просмотр не запущен');}
@@ -57,8 +57,8 @@ $('start').onclick=startAR;$('demo').onclick=startDemo;
 $('switch-mode').onclick=()=>mode==='demo'?startAR():startDemo();
 $('pause').onclick=()=>{paused=!paused;setPause();};
 $('theme').onclick=()=>{alternate=!alternate;art?.setTheme(alternate);$('theme').textContent=alternate?'Цвет: лед':'Цвет: лайм';};
-for(const name of ['speed','scale'])$(name).addEventListener('input',()=>{const value=clamp($(name).value,name==='speed'?.25:.6,name==='speed'?2:1.6);$(`${name}-value`).textContent=`${value}×`;if(name==='scale')art?.root.scale.setScalar(value);});
-$('reset').onclick=()=>{time=0;yaw=.35;pitch=.4;paused=false;alternate=false;art?.setTheme(false);$('theme').textContent='Цвет: лайм';for(const name of ['speed','scale']){$(name).value='1';$(`${name}-value`).textContent='1×';}art?.root.scale.setScalar(1);setPause();};
+for(const name of ['speed','scale'])$(name).addEventListener('input',()=>{const value=clamp($(name).value,name==='speed'?.25:.6,name==='speed'?2:1.6);$(`${name}-value`).textContent=`${value}×`;if(name==='scale')art?.root.scale.setScalar(value*(mode==='ar'?.45:1));});
+$('reset').onclick=()=>{time=0;yaw=.35;pitch=.4;paused=false;alternate=false;art?.setTheme(false);$('theme').textContent='Цвет: лайм';for(const name of ['speed','scale']){$(name).value='1';$(`${name}-value`).textContent='1×';}art?.root.scale.setScalar(mode==='ar'?.45:1);setPause();};
 $('help').onclick=()=>$('help-dialog').showModal();
 $('render').addEventListener('pointerdown',event=>{if(mode!=='demo')return;drag={x:event.clientX,y:event.clientY};$('render').setPointerCapture(event.pointerId);});
 $('render').addEventListener('pointermove',event=>{if(!drag||mode!=='demo')return;yaw-=(event.clientX-drag.x)*.008;pitch=clamp(pitch+(event.clientY-drag.y)*.008,-.1,1.1,.4);drag={x:event.clientX,y:event.clientY};});
