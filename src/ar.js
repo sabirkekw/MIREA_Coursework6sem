@@ -38,7 +38,7 @@ function tick(now){
     trackingPainter.fillStyle='#000';trackingPainter.fillRect(0,0,TRACKING_WIDTH,TRACKING_HEIGHT);
     trackingPainter.drawImage(video,sourceRect.x,sourceRect.y,sourceRect.width,sourceRect.height);
     if(context.update(trackingCanvas))poseFilter.update(markerRoot,dt);
-    const found=markerRoot.visible;if(found!==lastVisible){status(found?'Маркер найден · ОРБИТА':'Наведите камеру на маркер Hiro',found);$('scan-guide').hidden=found;lastVisible=found;}}
+    const found=markerRoot.visible;if(found!==lastVisible){status(found?'Маркер найден · АСТЕРИОН':'Наведите камеру на маркер «Сатурн»',found);$('scan-guide').hidden=found;lastVisible=found;}}
   if(!paused&&(mode==='demo'||markerRoot?.visible))time+=dt*clamp($('speed').value,.25,2);
   art.update(time);
   if(mode==='demo'){const distance=Math.max(4.7,2.1/(Math.tan(THREE.MathUtils.degToRad(21))*camera.aspect));camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,.65+Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(0,.65,0);}
@@ -53,15 +53,15 @@ async function startAR(){
     if(!window.THREEx)throw new Error('Не загружена библиотека распознавания. Обновите страницу.');
     setup('ar');
     // Validate local assets before entering the library's callback-based initialization.
-    for(const path of ['assets/camera_para.dat','assets/patt.hiro']){const response=await fetch(path);if(!response.ok)throw new Error('Не удалось загрузить данные маркера. Обновите страницу.');}
+    for(const path of ['assets/camera_para.dat','assets/asterion.patt']){const response=await fetch(path);if(!response.ok)throw new Error('Не удалось загрузить данные маркера. Обновите страницу.');}
     if(token!==epoch)return;
     const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
     if(token!==epoch){stopStream(acquired);return;}stream=acquired;video.srcObject=stream;video.hidden=false;await video.play();if(token!==epoch)return;
     // Keep the calibrated 4:3 analysis frame, letterboxing any camera aspect.
     context=new THREEx.ArToolkitContext({cameraParametersUrl:'assets/camera_para.dat',detectionMode:'mono',maxDetectionRate:30,canvasWidth:TRACKING_WIDTH,canvasHeight:TRACKING_HEIGHT});
     const activeContext=context;
-    await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Распознавание не запустилось. Проверьте соединение и повторите попытку.')),20000);activeContext.init(()=>{clearTimeout(timeout);if(token!==epoch){activeContext.arController?.dispose();resolve();return;}camera.projectionMatrix.copy(activeContext.getProjectionMatrix());camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();new THREEx.ArMarkerControls(activeContext,markerRoot,{type:'pattern',patternUrl:'assets/patt.hiro',size:1,smooth:false});resolve();});});
-    if(token!==epoch)return;trackingReady=true;resize();status('Наведите камеру на маркер Hiro');$('scan-guide').hidden=false;last=performance.now();frame=requestAnimationFrame(tick);
+    await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('Распознавание не запустилось. Проверьте соединение и повторите попытку.')),20000);activeContext.init(()=>{clearTimeout(timeout);if(token!==epoch){activeContext.arController?.dispose();resolve();return;}camera.projectionMatrix.copy(activeContext.getProjectionMatrix());camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();new THREEx.ArMarkerControls(activeContext,markerRoot,{type:'pattern',patternUrl:'assets/asterion.patt',size:1,smooth:false});resolve();});});
+    if(token!==epoch)return;trackingReady=true;resize();status('Наведите камеру на маркер «Сатурн»');$('scan-guide').hidden=false;last=performance.now();frame=requestAnimationFrame(tick);
     stream.getVideoTracks()[0]?.addEventListener('ended',()=>{if(mode==='ar')fail(new Error('Камера отключена. Нажмите «Попробовать снова».'));});
   }catch(error){if(token===epoch)fail(error);}finally{if(token===epoch){$('start').disabled=false;$('start').textContent='Включить камеру';}}
 }

@@ -12,21 +12,25 @@ const results=[];
 async function check(name,run){try{await run();results.push({name,status:'PASS'});}catch(e){results.push({name,status:'FAIL',error:e.message});}}
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
-await check('Главная, QR-код и WebGL',async()=>{await page.goto(base);await page.locator('#hero-scene canvas').waitFor();await page.locator('#qr img').waitFor();await page.screenshot({path:'test-results/home-desktop.png',fullPage:true});assert.equal(await page.locator('h1').innerText(),'За пределами\nплаката.');});
+await check('Главная, QR-код и WebGL',async()=>{await page.goto(base);await page.locator('#hero-scene canvas').waitFor();await page.locator('#qr img').waitFor();await page.screenshot({path:'test-results/home-desktop.png',fullPage:true});assert.equal(await page.locator('h1').innerText(),'Ваш билет\nк звёздам.');});
 await check('Декодирование экранного и печатного QR',async()=>{const image=PNG.sync.read(await page.locator('#qr').screenshot());const poster=PNG.sync.read(await fs.readFile('assets/poster-preview.png'));for(const im of [image,poster]){const decoded=jsQR(new Uint8ClampedArray(im.data),im.width,im.height);assert.equal(decoded?.data,'https://sabirkekw.github.io/MIREA_Coursework6sem/ar.html');}});
 await check('3D-просмотр и управление',async()=>{await page.goto(`${base}ar.html?mode=demo`);await page.locator('#render canvas').waitFor();await page.getByRole('button',{name:'Пауза',exact:true}).click();assert.equal(await page.locator('#pause').getAttribute('aria-pressed'),'true');await page.locator('#theme').click();assert.match(await page.locator('#theme').innerText(),/лед/);await page.locator('#speed').fill('1.5');await page.locator('#speed').dispatchEvent('input');assert.equal(await page.locator('#speed-value').innerText(),'1.5×');await page.locator('#reset').click();assert.equal(await page.locator('#speed').inputValue(),'1');await page.screenshot({path:'test-results/demo-desktop.png'});});
 await check('Мобильная верстка 390 × 844',async()=>{await page.setViewportSize({width:390,height:844});await page.goto(base);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-results/home-mobile.png',fullPage:true});await page.goto(`${base}ar.html?mode=demo`);await page.locator('#render canvas').waitFor();await page.screenshot({path:'test-results/demo-mobile.png'});});
 await check('Отказ в камере и восстановление через 3D',async()=>{await page.goto(`${base}ar.html`);await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError');};});await page.locator('#start').click();await page.getByText('Доступ к камере запрещен.',{exact:false}).waitFor();await page.locator('#demo').click();await page.locator('#render canvas').waitFor();assert.equal(await page.locator('#mode-label').innerText(),'3D-ПРОСМОТР');});
-await check('Распознавание Hiro, потеря маркера, остановка камеры',async()=>{
+await check('Распознавание «Сатурн», потеря маркера, остановка камеры',async()=>{
   await page.setViewportSize({width:1280,height:900});await page.goto(`${base}ar.html`);
   await page.evaluate(async()=>{
-    const img=new Image();img.src='assets/hiro.png';await img.decode();
+    const img=new Image();img.src='assets/asterion-marker.png';await img.decode();
     const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;const ctx=canvas.getContext('2d');
-    window.testMarkerVisible=true;window.testStream=null;window.testDraw=setInterval(()=>{ctx.fillStyle='white';ctx.fillRect(0,0,640,480);if(window.testMarkerVisible)ctx.drawImage(img,160,80,320,320);},33);
+    window.testMarkerVisible=true;window.testMarkerAngle=0;window.testStream=null;window.testDraw=setInterval(()=>{ctx.fillStyle='white';ctx.fillRect(0,0,640,480);if(window.testMarkerVisible){ctx.save();ctx.translate(320,240);ctx.rotate(window.testMarkerAngle);ctx.drawImage(img,-160,-160,320,320);ctx.restore();}},33);
     navigator.mediaDevices.getUserMedia=async()=>{window.testStream=canvas.captureStream(30);return window.testStream;};
   });
-  await page.locator('#start').click();await page.getByText('Маркер найден · ОРБИТА',{exact:true}).waitFor({timeout:30000});await page.evaluate(()=>new Promise(resolve=>{let frames=0;function step(){if(++frames===40)resolve();else requestAnimationFrame(step);}step();}));await page.screenshot({path:'test-results/ar-synthetic.png'});
-  await page.evaluate(()=>{window.testMarkerVisible=false;});await page.getByText('Наведите камеру на маркер Hiro',{exact:true}).waitFor({timeout:10000});
+  await page.locator('#start').click();await page.getByText('Маркер найден · АСТЕРИОН',{exact:true}).waitFor({timeout:30000});await page.evaluate(()=>new Promise(resolve=>{let frames=0;function step(){if(++frames===40)resolve();else requestAnimationFrame(step);}step();}));await page.screenshot({path:'test-results/ar-synthetic.png'});
+  for(const angle of [Math.PI/2,Math.PI,3*Math.PI/2,0]){
+    await page.evaluate(()=>{window.testMarkerVisible=false;});await page.getByText('Наведите камеру на маркер «Сатурн»',{exact:true}).waitFor({timeout:10000});
+    await page.evaluate(a=>{window.testMarkerAngle=a;window.testMarkerVisible=true;},angle);await page.getByText('Маркер найден · АСТЕРИОН',{exact:true}).waitFor({timeout:10000});
+  }
+  await page.evaluate(()=>{window.testMarkerVisible=false;});await page.getByText('Наведите камеру на маркер «Сатурн»',{exact:true}).waitFor({timeout:10000});
   await page.locator('#switch-mode').click();assert.equal(await page.evaluate(()=>window.testStream.getTracks()[0].readyState),'ended');await page.evaluate(()=>clearInterval(window.testDraw));
 });
 await check('AR: портретный поток, круглая сфера, ориентация и поворот камеры',async()=>{
@@ -34,7 +38,7 @@ await check('AR: портретный поток, круглая сфера, о�
   await page.evaluate(async()=>{
     const Renderer=THREE.WebGLRenderer;
     THREE.WebGLRenderer=class extends Renderer{constructor(...args){super(...args);const render=this.render;this.render=(scene,camera)=>{window.testAR={scene,camera};const anchor=scene.children.find(o=>o.type==='Group');if(anchor?.visible){const e=anchor.matrix.elements,basis=[0,4,8].map(i=>new THREE.Vector3(e[i],e[i+1],e[i+2]));window.testPoseDistortion=Math.max(window.testPoseDistortion||0,...basis.map(v=>Math.abs(v.length()-1)),Math.abs(basis[0].dot(basis[1])),Math.abs(basis[0].dot(basis[2])),Math.abs(basis[1].dot(basis[2])));}return render.call(this,scene,camera);};}};
-    const image=new Image();image.src='assets/hiro.png';await image.decode();
+    const image=new Image();image.src='assets/asterion-marker.png';await image.decode();
     const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;window.testVideoCanvas=canvas;
     const ctx=canvas.getContext('2d');window.testDraw=setInterval(()=>{ctx.fillStyle='#eee';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,(canvas.width-240)/2,(canvas.height-240)/2,240,240);},33);
     navigator.mediaDevices.getUserMedia=async()=>canvas.captureStream(30);

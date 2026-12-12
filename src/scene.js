@@ -25,7 +25,7 @@ export function createArtwork(THREE) {
   const stars=[]; const starGeo=new THREE.OctahedronGeometry(.025);
   for(let i=0;i<32;i++){const a=i*2.399963;const r=1.5+(i%5)*.11;const star=new THREE.Mesh(starGeo,i%3?white:pink);star.position.set(Math.cos(a)*r,.25+(i%9)*.18,Math.sin(a)*r);root.add(star);stars.push(star);}
   const labelCanvas=document.createElement('canvas');labelCanvas.width=1024;labelCanvas.height=256;
-  const ctx=labelCanvas.getContext('2d');ctx.clearRect(0,0,1024,256);ctx.fillStyle='#f3f5ef';ctx.textAlign='center';ctx.font='bold 110px Arial';ctx.fillText('ОРБИТА',512,120);ctx.fillStyle='#d5fc80';ctx.font='30px Arial';ctx.fillText('КОСМОС СТАНОВИТСЯ БЛИЖЕ',512,192);
+  const ctx=labelCanvas.getContext('2d');ctx.clearRect(0,0,1024,256);ctx.fillStyle='#f3f5ef';ctx.textAlign='center';ctx.font='bold 110px Arial';ctx.fillText('АСТЕРИОН',512,120);ctx.fillStyle='#d5fc80';ctx.font='24px Arial';ctx.fillText('ПЛАНЕТАРИЙ • ПУТЕШЕСТВИЕ К САТУРНУ',512,192);
   const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;
   const label=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:labelTexture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));label.position.set(0,.15,.98);label.rotation.x=-.3;root.add(label);
   const light=new THREE.HemisphereLight(0xf3f4ff,0x444361,2.4);root.add(light);
